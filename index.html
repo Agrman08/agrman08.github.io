@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>网络环境检查｜请关闭 VPN 使用中国大陆网络</title>
+  <meta name="description" content="检测访问者是否使用中国大陆网络与是否开启 VPN/代理的简洁提示页。" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #111833;
+      --muted: #8ea0c0;
+      --text: #e8efff;
+      --ok: #16a34a;
+      --warn: #ef4444;
+      --info: #3b82f6;
+      --chip: #1b2547;
+      --ring: #264171;
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 700px at 20% 10%, #162042 0%, transparent 60%),
+                  radial-gradient(900px 600px at 80% 20%, #0f1a36 0%, transparent 60%),
+                  linear-gradient(180deg, #0a0f20 0%, #0b1020 100%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(880px, 100%);
+      background: color-mix(in oklab, var(--card) 92%, #000 8%);
+      border: 1px solid var(--ring);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+
+    .title {
+      font-size: clamp(20px, 3.6vw, 28px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: .2px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 2px 0 16px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--chip);
+      border: 1px solid var(--ring);
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: .2px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .panel {
+      grid-column: span 7;
+      background: #0e1733;
+      border: 1px solid var(--ring);
+      border-radius: calc(var(--radius) - 4px);
+      padding: 18px;
+    }
+
+    .details {
+      grid-column: span 5;
+      background: #0e1733;
+      border: 1px solid var(--ring);
+      border-radius: calc(var(--radius) - 4px);
+      padding: 18px;
+    }
+
+    @media (max-width: 880px) {
+      .panel, .details { grid-column: span 12; }
+    }
+
+    .kvs {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      row-gap: 10px;
+      column-gap: 12px;
+      font-size: 14px;
+    }
+    .kvs .k { color: var(--muted); }
+    .kvs .v { font-weight: 600; word-break: break-all; }
+
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--ring);
+      background: #12214a;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .06s ease, box-shadow .12s ease, background .12s ease;
+      box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(1px) scale(.99); }
+
+    .btn-solid { background: linear-gradient(180deg, #1d3a7d, #162c63); }
+    .btn-danger { background: linear-gradient(180deg, #7d1d1d, #5a1515); border-color: #803636; }
+
+    .note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .watermark {
+      position: absolute; inset: -40px -80px auto auto; transform: rotate(-15deg);
+      opacity: .08; pointer-events: none; font-size: 120px; font-weight: 900; letter-spacing: 6px;
+    }
+
+    /* simple spinner */
+    .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #93b4ff; border-top-color: transparent; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .icon { width: 18px; height: 18px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="card" role="region" aria-label="网络环境检查">
+    <div class="watermark">CN</div>
+
+    <div class="header">
+      <div class="icon" aria-hidden="true">⚠️</div>
+      <div class="title">请关闭 VPN，并使用<strong>中国大陆</strong>网络访问本网站</div>
+    </div>
+
+    <div class="subtitle">本页面会检测您的大致网络位置与是否使用 VPN/代理，仅用于访问控制，不存储个人可识别信息。</div>
+
+    <div>
+      <span id="statusChip" class="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="statusText">正在检测网络环境…</span>
+      </span>
+    </div>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="panelTitle">
+        <h2 id="panelTitle" style="margin:0 0 10px;font-size:16px;color:var(--muted);font-weight:700;">访问要求</h2>
+        <ol style="margin:0 0 8px 18px; line-height: 1.8;">
+          <li>关闭所有 VPN、代理或加速器（含系统级与浏览器插件）。</li>
+          <li>确保当前出口网络位于<strong>中国大陆（country_code = CN）</strong>。</li>
+          <li>如仍无法通过，请切换到蜂窝/宽带等大陆网络后点击「重新检测」。</li>
+        </ol>
+        <div class="actions">
+          <button class="btn-solid" id="retryBtn" type="button">重新检测</button>
+          <button class="btn-danger" id="blockBtn" type="button" hidden disabled>继续访问（不推荐）</button>
+        </div>
+        <p class="note">提示：IP 地理定位存在一定误差；部分企业网络或云机房可能被判断为代理。如果你确信已符合要求，可以联系站点管理员放行你的网段。</p>
+      </section>
+
+      <aside class="details" aria-labelledby="detailsTitle">
+        <h2 id="detailsTitle" style="margin:0 0 10px;font-size:16px;color:var(--muted);font-weight:700;">检测详情</h2>
+        <div class="kvs" id="kvList">
+          <div class="k">IP 地址</div><div class="v" id="ip">—</div>
+          <div class="k">国家/地区</div><div class="v" id="country">—</div>
+          <div class="k">省份/城市</div><div class="v" id="city">—</div>
+          <div class="k">运营商/组织</div><div class="v" id="isp">—</div>
+          <div class="k">是否检测到 VPN/代理</div><div class="v" id="vpn">—</div>
+          <div class="k">数据来源</div><div class="v" id="source">—</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // —— IP 信息提供方（按顺序尝试，带超时与回退） ——
+    const PROVIDERS = [
+      {
+        name: 'ipwho.is',
+        url: 'https://ipwho.is/?lang=zh-CN',
+        parse: (j) => ({
+          ok: !!j && (j.success !== false),
+          ip: j?.ip || '',
+          country: j?.country || '',
+          country_code: j?.country_code || '',
+          region: j?.region || '',
+          city: j?.city || '',
+          org: j?.connection?.org || j?.connection?.isp || '',
+          security: {
+            vpn: !!j?.security?.vpn,
+            proxy: !!j?.security?.proxy,
+            tor: !!j?.security?.tor,
+            anonymous: !!j?.security?.anonymous,
+          }
+        })
+      },
+      {
+        name: 'ipapi.co',
+        url: 'https://ipapi.co/json/',
+        parse: (j) => ({
+          ok: !!j,
+          ip: j?.ip || '',
+          country: j?.country_name || j?.country || '',
+          country_code: j?.country_code || '',
+          region: j?.region || '',
+          city: j?.city || '',
+          org: j?.org || j?.asn || '',
+          security: { vpn: undefined, proxy: undefined, tor: undefined, anonymous: undefined }
+        })
+      }
+    ];
+
+    const el = (id) => document.getElementById(id);
+    const statusChip = el('statusChip');
+    const statusText = el('statusText');
+    const btnRetry = el('retryBtn');
+    const btnBlock = el('blockBtn');
+
+    const kv = {
+      ip: el('ip'),
+      country: el('country'),
+      city: el('city'),
+      isp: el('isp'),
+      vpn: el('vpn'),
+      source: el('source')
+    };
+
+    function withTimeout(p, ms = 5000) {
+      return Promise.race([
+        p,
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
+      ]);
+    }
+
+    async function detect() {
+      setStatus('正在检测网络环境…', 'info');
+      setDetails({ ip: '—', country: '—', city: '—', isp: '—', vpn: '—', source: '—' });
+
+      let lastErr = null;
+      for (const provider of PROVIDERS) {
+        try {
+          const res = await withTimeout(fetch(provider.url, { cache: 'no-store' }), 6000);
+          if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+          const json = await res.json();
+          const info = provider.parse(json);
+          if (!info.ok) throw new Error('bad payload');
+
+          // Fill details UI
+          const regionCity = [info.region, info.city].filter(Boolean).join(' / ');
+          const vpnFlags = ['vpn', 'proxy', 'tor', 'anonymous']
+            .map(k => info.security?.[k])
+            .filter(v => v !== undefined);
+          const vpnDetected = vpnFlags.length ? vpnFlags.some(Boolean) : undefined; // undefined => 无法判定
+
+          setDetails({
+            ip: info.ip || '未知',
+            country: `${info.country || '未知'}${info.country_code ? ` (${info.country_code})` : ''}`,
+            city: regionCity || '—',
+            isp: info.org || '—',
+            vpn: vpnDetected === undefined ? '无法判定' : (vpnDetected ? '是' : '否'),
+            source: provider.name
+          });
+
+          // Rule: 必须在中国大陆（country_code === 'CN'），且未检测到 VPN/代理
+          const inMainland = (info.country_code || '').toUpperCase() === 'CN';
+          const vpnClean = vpnDetected === undefined ? true /*保守放行*/ : !vpnDetected;
+
+          if (inMainland && vpnClean) {
+            setStatus('已通过：检测到中国大陆网络', 'ok');
+            // 可选：检测通过后自动跳转（若带 redirect 参数）
+            autoRedirectIfNeeded();
+          } else {
+            const reason = !inMainland ? '未在中国大陆网络' : '疑似开启 VPN/代理';
+            setStatus('未通过：' + reason, 'warn');
+          }
+          return; // 完成
+        } catch (err) {
+          lastErr = err;
+          // try next provider
+        }
+      }
+
+      // 全部失败
+      setStatus('检测失败：网络或服务异常', 'warn');
+      kv.source.textContent = '（无法获取）';
+    }
+
+    function setStatus(text, type) {
+      statusText.textContent = text;
+      statusChip.style.borderColor = type === 'ok' ? 'rgba(22,163,74,.45)' : (type === 'warn' ? 'rgba(239,68,68,.45)' : 'var(--ring)');
+      statusChip.style.background = type === 'ok' ? 'rgba(22,163,74,.12)' : (type === 'warn' ? 'rgba(239,68,68,.12)' : 'var(--chip)');
+      statusChip.replaceChildren();
+      // icon
+      const span = document.createElement('span');
+      span.className = 'icon';
+      span.textContent = type === 'ok' ? '✅' : (type === 'warn' ? '⛔' : 'ℹ️');
+      statusChip.appendChild(span);
+      const label = document.createElement('span');
+      label.id = 'statusText';
+      label.textContent = text;
+      statusChip.appendChild(label);
+    }
+
+    function setDetails({ ip, country, city, isp, vpn, source }) {
+      kv.ip.textContent = ip;
+      kv.country.textContent = country;
+      kv.city.textContent = city;
+      kv.isp.textContent = isp;
+      kv.vpn.textContent = vpn;
+      kv.source.textContent = source;
+    }
+
+    function autoRedirectIfNeeded() {
+      const url = new URL(location.href);
+      const target = url.searchParams.get('redirect');
+      if (target) {
+        // 基础安全：仅允许同源或 https 起始
+        try {
+          const isSafe = target.startsWith('/') || target.startsWith('https://');
+          if (isSafe) window.location.href = target;
+        } catch (_) {}
+      }
+    }
+
+    btnRetry.addEventListener('click', detect);
+
+    // 若想允许强制继续访问，可取消隐藏下行按钮并绑定相应逻辑
+    // btnBlock.hidden = false; btnBlock.disabled = false;
+    btnBlock.addEventListener('click', () => {
+      alert('已选择继续访问。请注意：若不满足接入要求，可能无法正常使用网站服务。');
+    });
+
+    // 初始检测
+    detect();
+  </script>
+</body>
+</html>
